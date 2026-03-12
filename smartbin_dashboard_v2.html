@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartBin Dashboard — SLIIT Campus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── Reset & Base ─────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --navy:        #0D1B2A;
+  --navy-mid:    #162336;
+  --navy-light:  #1E3448;
+  --cyan:        #00B4D8;
+  --cyan-dim:    rgba(0,180,216,0.15);
+  --red:         #E53E3E;
+  --red-bg:      rgba(229,62,62,0.08);
+  --red-border:  rgba(229,62,62,0.25);
+  --orange:      #DD6B20;
+  --orange-bg:   rgba(221,107,32,0.08);
+  --orange-border:rgba(221,107,32,0.25);
+  --amber:       #D69E2E;
+  --amber-bg:    rgba(214,158,46,0.09);
+  --amber-border:rgba(214,158,46,0.3);
+  --green:       #38A169;
+  --green-bg:    rgba(56,161,105,0.08);
+  --green-border:rgba(56,161,105,0.25);
+  --page-bg:     #F0F4F8;
+  --card-bg:     #FFFFFF;
+  --text-1:      #0D1B2A;
+  --text-2:      #4A5568;
+  --text-3:      #A0AEC0;
+  --border:      #E2E8F0;
+  --shadow-sm:   0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md:   0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+  --shadow-lg:   0 10px 30px rgba(0,0,0,0.1);
+  --radius:      10px;
+  --font:        'Outfit', sans-serif;
+  --mono:        'JetBrains Mono', monospace;
+}
+
+html, body { height: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--page-bg);
+  color: var(--text-1);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Header / Nav ─────────────────────────────────────────────── */
+.app-header {
+  background: var(--navy);
+  height: 58px;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 32px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.3);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.logo-icon {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, var(--cyan), #0077B6);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+.logo-text {
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.3px;
+}
+.logo-sub {
+  font-size: 11px;
+  color: var(--text-3);
+  font-weight: 400;
+  margin-top: 1px;
+}
+
+.nav-tabs {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+.nav-tab {
+  padding: 7px 18px;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #8899BB;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+  user-select: none;
+}
+.nav-tab:hover { color: #fff; background: var(--navy-light); }
+.nav-tab.active {
+  color: var(--cyan);
+  background: var(--cyan-dim);
+  border-color: rgba(0,180,216,0.2);
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.live-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #4ADE80;
+  font-weight: 500;
+  font-family: var(--mono);
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  background: #4ADE80;
+  border-radius: 50%;
+  animation: pulse-green 2s ease-in-out infinite;
+}
+@keyframes pulse-green {
+  0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(74,222,128,0.4); }
+  50%      { opacity: 0.7; box-shadow: 0 0 0 5px rgba(74,222,128,0); }
+}
+.header-time {
+  font-size: 13px;
+  color: var(--text-3);
+  font-family: var(--mono);
+}
+
+/* ── Main Content ─────────────────────────────────────────────── */
+.app-main { padding: 24px; max-width: 1400px; margin: 0 auto; }
+
+.screen { display: none; }
+.screen.active {
+  display: block;
+  animation: fadeUp 0.3s ease;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Cards & Grids ────────────────────────────────────────────── */
+.card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 14px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SCREEN 1 — DASHBOARD
+═══════════════════════════════════════════════════════════════ */
+
+/* KPI Row */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.kpi-card {
+  padding: 20px 22px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+  border-radius: 4px 0 0 4px;
+}
+.kpi-card.kpi-total::before  { background: var(--cyan); }
+.kpi-card.kpi-collect::before{ background: var(--red); }
+.kpi-card.kpi-compress::before{ background: var(--amber); }
+.kpi-card.kpi-normal::before { background: var(--green); }
+.kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-2);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kpi-num {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  font-family: var(--mono);
+  margin-bottom: 4px;
+  transition: transform 0.3s ease;
+}
+.kpi-card.kpi-total  .kpi-num { color: var(--navy); }
+.kpi-card.kpi-collect .kpi-num{ color: var(--red); }
+.kpi-card.kpi-compress .kpi-num{ color: var(--amber); }
+.kpi-card.kpi-normal  .kpi-num { color: var(--green); }
+.kpi-sub {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* Dashboard bottom layout */
+.dash-bottom {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 16px;
+}
+
+/* Bin Grid */
+.bin-grid-card { padding: 20px; }
+.bin-grid-header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.bin-grid-header h2 { font-size: 16px; font-weight: 600; }
+.refresh-tag {
+  font-size: 11px;
+  color: var(--text-3);
+  font-family: var(--mono);
+}
+.bin-grid {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 10px;
+}
+.bin-card {
+  border-radius: 8px;
+  padding: 14px 12px;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+.bin-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.bin-card.status-collect {
+  background: linear-gradient(145deg, #C53030, #E53E3E);
+  box-shadow: 0 4px 12px rgba(229,62,62,0.3);
+  animation: urgent-pulse 3s ease-in-out infinite;
+}
+.bin-card.status-near {
+  background: linear-gradient(145deg, #C05621, #DD6B20);
+  box-shadow: 0 4px 12px rgba(221,107,32,0.25);
+}
+.bin-card.status-compress {
+  background: linear-gradient(145deg, #B7791F, #D69E2E);
+  box-shadow: 0 4px 12px rgba(214,158,46,0.25);
+}
+.bin-card.status-normal {
+  background: linear-gradient(145deg, #276749, #38A169);
+  box-shadow: 0 4px 12px rgba(56,161,105,0.2);
+}
+@keyframes urgent-pulse {
+  0%,100% { box-shadow: 0 4px 12px rgba(229,62,62,0.3); }
+  50%      { box-shadow: 0 4px 20px rgba(229,62,62,0.55); }
+}
+.bin-id {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 2px;
+  font-family: var(--mono);
+}
+.bin-loc {
+  font-size: 11px;
+  color: rgba(255,255,255,0.75);
+  margin-bottom: 10px;
+}
+.bin-readings {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.bin-reading {
+  background: rgba(0,0,0,0.2);
+  border-radius: 4px;
+  padding: 3px 7px;
+  font-size: 11px;
+  color: rgba(255,255,255,0.9);
+  font-family: var(--mono);
+}
+.bin-status-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: rgba(0,0,0,0.25);
+  border-radius: 4px;
+  padding: 2px 7px;
+  display: inline-block;
+}
+
+/* Tooltip */
+.bin-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--navy);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: #fff;
+  white-space: nowrap;
+  z-index: 200;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  box-shadow: var(--shadow-lg);
+}
+.bin-card:hover .bin-tooltip { opacity: 1; }
+.bin-tooltip .tt-row { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 3px; }
+.bin-tooltip .tt-label { color: var(--text-3); }
+.bin-tooltip .tt-val { font-family: var(--mono); font-weight: 600; }
+
+/* Classification Logic Panel */
+.logic-panel { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.logic-panel .section-title { margin-bottom: 4px; }
+.logic-tier {
+  border-radius: 8px;
+  padding: 12px 14px;
+  border-left: 3px solid;
+  transition: transform 0.15s ease;
+}
+.logic-tier:hover { transform: translateX(3px); }
+.logic-tier.tier-collect { background: var(--red-bg); border-color: var(--red); }
+.logic-tier.tier-near    { background: var(--orange-bg); border-color: var(--orange); }
+.logic-tier.tier-compress{ background: var(--amber-bg); border-color: var(--amber); }
+.logic-tier.tier-normal  { background: var(--green-bg); border-color: var(--green); }
+.tier-name {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+.tier-collect  .tier-name { color: var(--red); }
+.tier-near     .tier-name { color: var(--orange); }
+.tier-compress .tier-name { color: var(--amber); }
+.tier-normal   .tier-name { color: var(--green); }
+.tier-rule {
+  font-size: 11px;
+  color: var(--text-2);
+  font-family: var(--mono);
+  margin-bottom: 3px;
+}
+.tier-action {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 4px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SCREEN 2 — ACTION CENTRE
+═══════════════════════════════════════════════════════════════ */
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.action-col { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+.action-col-header {
+  padding: 14px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.col-collect   .action-col-header { background: var(--red);    color: #fff; }
+.col-compress  .action-col-header { background: var(--amber);  color: #fff; }
+.col-status    .action-col-header { background: var(--navy);   color: #fff; }
+.action-col-body { padding: 12px; background: var(--card-bg); display: flex; flex-direction: column; gap: 10px; min-height: 200px; }
+
+/* Task Cards */
+.task-card {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 14px 15px;
+  background: var(--card-bg);
+  transition: box-shadow 0.2s ease;
+}
+.task-card:hover { box-shadow: var(--shadow-md); }
+.col-collect .task-card  { border-left: 3px solid var(--red);   background: var(--red-bg); }
+.col-compress .task-card { border-left: 3px solid var(--amber); background: var(--amber-bg); }
+
+.task-bin {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-1);
+  margin-bottom: 2px;
+}
+.task-loc { font-size: 12px; color: var(--text-2); margin-bottom: 8px; }
+.task-readings {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.task-reading {
+  font-size: 11px;
+  font-family: var(--mono);
+  background: rgba(0,0,0,0.05);
+  border-radius: 4px;
+  padding: 3px 8px;
+  color: var(--text-2);
+}
+.density-tag {
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  color: var(--amber);
+  border-radius: 4px;
+  padding: 2px 7px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.task-status-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.status-chip {
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 20px;
+  padding: 3px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.chip-pending  { background: rgba(214,158,46,0.12); color: var(--amber); border: 1px solid var(--amber-border); }
+.chip-sent     { background: rgba(56,161,105,0.1);  color: var(--green); border: 1px solid var(--green-border); }
+.chip-confirmed{ background: rgba(56,161,105,0.12); color: var(--green); border: 1px solid var(--green-border); }
+.chip-waiting  { background: rgba(229,62,62,0.1);   color: var(--red);   border: 1px solid var(--red-border); }
+.task-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.btn {
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font);
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.btn-sms {
+  background: var(--amber);
+  color: #fff;
+}
+.btn-sms:hover  { background: #B7791F; transform: translateY(-1px); }
+.btn-sms:disabled { background: var(--green); opacity: 0.8; cursor: default; transform: none; }
+.btn-call       { background: transparent; border: 1px solid var(--red); color: var(--red); }
+.btn-call:hover { background: var(--red-bg); }
+.btn-reassign   { background: transparent; border: 1px solid var(--border); color: var(--text-2); }
+.btn-reassign:hover { background: var(--page-bg); }
+.btn-confirm    { background: var(--green); color: #fff; }
+.btn-confirm:hover { background: #276749; }
+
+/* Collector Status */
+.collector-item {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 13px 14px;
+  background: var(--card-bg);
+  transition: box-shadow 0.2s ease;
+}
+.collector-item:hover { box-shadow: var(--shadow-md); }
+.collector-name {
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.collector-zone { font-size: 11px; color: var(--text-3); font-family: var(--mono); }
+.collector-tasks { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.collector-task-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.collector-last { font-size: 11px; color: var(--text-3); margin-top: 6px; font-family: var(--mono); }
+.coll-badge {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.coll-badge.ok { background: var(--green); }
+.coll-badge.busy { background: var(--amber); }
+.coll-badge.alert { background: var(--red); animation: pulse-red 2s ease-in-out infinite; }
+@keyframes pulse-red {
+  0%,100% { box-shadow: 0 0 0 0 rgba(229,62,62,0.4); }
+  50%      { box-shadow: 0 0 0 4px rgba(229,62,62,0); }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SCREEN 3 — INSIGHTS
+═══════════════════════════════════════════════════════════════ */
+.insights-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.insights-title { font-size: 18px; font-weight: 700; }
+.filter-group { display: flex; gap: 6px; }
+.filter-btn {
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font);
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text-2);
+  border-radius: 20px;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.filter-btn:hover  { border-color: var(--cyan); color: var(--cyan); }
+.filter-btn.active { background: var(--navy); color: var(--cyan); border-color: var(--navy); }
+
+.hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.hero-card {
+  padding: 22px 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.hero-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.hero-icon { font-size: 22px; margin-bottom: 8px; }
+.hero-num {
+  font-size: 42px;
+  font-weight: 700;
+  font-family: var(--mono);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.hero-card.h-prevent  { border-top: 3px solid var(--green); }
+.hero-card.h-compress { border-top: 3px solid var(--cyan); }
+.hero-card.h-response { border-top: 3px solid var(--amber); }
+.hero-card.h-overflow { border-top: 3px solid var(--red); }
+.hero-card.h-prevent  .hero-num { color: var(--green); }
+.hero-card.h-compress .hero-num { color: var(--cyan); }
+.hero-card.h-response .hero-num { color: var(--amber); }
+.hero-card.h-overflow .hero-num { color: var(--red); }
+.hero-label { font-size: 13px; font-weight: 600; color: var(--text-1); margin-bottom: 3px; }
+.hero-sub   { font-size: 11px; color: var(--text-3); }
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.chart-card { padding: 22px; }
+.chart-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.chart-sub   { font-size: 12px; color: var(--text-2); margin-bottom: 18px; }
+.chart-wrap  { position: relative; height: 220px; }
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════════════════ */
+@media (max-width: 1024px) {
+  .kpi-row       { grid-template-columns: repeat(2,1fr); }
+  .dash-bottom   { grid-template-columns: 1fr; }
+  .bin-grid      { grid-template-columns: repeat(2,1fr); }
+  .action-grid   { grid-template-columns: 1fr; }
+  .hero-metrics  { grid-template-columns: repeat(2,1fr); }
+  .charts-grid   { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .app-header { padding: 0 14px; gap: 12px; }
+  .logo-sub   { display: none; }
+  .nav-tab    { padding: 6px 12px; font-size: 13px; }
+  .app-main   { padding: 14px; }
+  .kpi-row    { grid-template-columns: repeat(2,1fr); gap: 10px; }
+  .bin-grid   { grid-template-columns: repeat(2,1fr); }
+  .hero-metrics { grid-template-columns: repeat(2,1fr); gap: 10px; }
+}
+
+/* ── Utility ──────────────────────────────────────────────────── */
+.text-green { color: var(--green); }
+.text-amber { color: var(--amber); }
+.text-red   { color: var(--red); }
+.text-cyan  { color: var(--cyan); }
+.font-mono  { font-family: var(--mono); }
+.mt-4 { margin-top: 4px; }
+.mt-8 { margin-top: 8px; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.sms-sent-note {
+  font-size: 11px;
+  font-family: var(--mono);
+  color: var(--green);
+  margin-top: 4px;
+  display: none;
+}
+
+/* Confirm simulation button */
+.btn-simulate {
+  font-size: 11px;
+  background: transparent;
+  border: 1px dashed var(--green-border);
+  color: var(--green);
+  border-radius: 5px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-family: var(--font);
+  margin-top: 4px;
+  display: none;
+}
+.btn-simulate:hover { background: var(--green-bg); }
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ═══════════════════════════════════════════════════ -->
+<header class="app-header">
+  <div class="logo">
+    <div class="logo-icon">🗑</div>
+    <div>
+      <div class="logo-text">SmartBin</div>
+      <div class="logo-sub">SLIIT Campus</div>
+    </div>
+  </div>
+
+  <nav class="nav-tabs">
+    <div class="nav-tab active" onclick="showScreen('dashboard')">Dashboard</div>
+    <div class="nav-tab" onclick="showScreen('action')">Action Centre</div>
+    <div class="nav-tab" onclick="showScreen('insights')">Insights</div>
+  </nav>
+
+  <div class="header-right">
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      LIVE
+    </div>
+    <div class="header-time" id="clock">--:-- --</div>
+  </div>
+</header>
+
+<!-- ══ MAIN ═════════════════════════════════════════════════════ -->
+<main class="app-main">
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 1 — DASHBOARD
+  ══════════════════════════════════════════ -->
+  <section id="screen-dashboard" class="screen active">
+
+    <!-- KPI Row -->
+    <div class="kpi-row">
+      <div class="kpi-card kpi-total">
+        <div class="kpi-label">Total Bins</div>
+        <div class="kpi-num" id="kpi-total">8</div>
+        <div class="kpi-sub">1 campus · auto-refresh 30s</div>
+      </div>
+      <div class="kpi-card kpi-collect">
+        <div class="kpi-label">🔴 Collect Now</div>
+        <div class="kpi-num" id="kpi-collect">2</div>
+        <div class="kpi-sub">Fill ≥85% AND Weight ≥75%</div>
+      </div>
+      <div class="kpi-card kpi-compress">
+        <div class="kpi-label">🟡 Compress</div>
+        <div class="kpi-num" id="kpi-compress">3</div>
+        <div class="kpi-sub">High fill, low weight density</div>
+      </div>
+      <div class="kpi-card kpi-normal">
+        <div class="kpi-label">🟢 Normal</div>
+        <div class="kpi-num" id="kpi-normal">3</div>
+        <div class="kpi-sub">No action required</div>
+      </div>
+    </div>
+
+    <!-- Grid + Logic Panel -->
+    <div class="dash-bottom">
+
+      <!-- Bin Grid -->
+      <div class="card bin-grid-card">
+        <div class="bin-grid-header">
+          <h2>Live Bin Status</h2>
+          <span class="refresh-tag" id="refresh-tag">Updated just now</span>
+        </div>
+        <div class="bin-grid">
+
+          <div class="bin-card status-collect">
+            <div class="bin-id">A01</div>
+            <div class="bin-loc">Cafeteria Entrance</div>
+            <div class="bin-readings">
+              <span class="bin-reading">94%</span>
+              <span class="bin-reading">18 kg</span>
+            </div>
+            <span class="bin-status-badge">Collect Now</span>
+            <div class="bin-tooltip">
+              <div class="tt-row"><span class="tt-label">Sensor time</span><span class="tt-val">11:42 AM</span></div>
+              <div class="tt-row"><span class="tt-label">Last collected</span><span class="tt-val">Yesterday</span></div>
+              <div class="tt-row"><span class="tt-label">SMS sent</span><span class="tt-val">Yes → Nimal</span></div>
+            </div>
+          </div>
+
+          <div class="bin-card status-collect">
+            <div class="bin-id">B03</div>
+            <div class="bin-loc">Lecture Hall B</div>
+            <div class="bin-readings">
+              <span class="bin-reading">88%</span>
+              <span class="bin-reading">15 kg</span>
+            </div>
+            <span class="bin-status-badge">Collect Now</span>
+            <div class="bin-tooltip">
+              <div class="tt-row"><span class="tt-label">Sensor time</span><span class="tt-val">11:42 AM</span></div>
+              <div class="tt-row"><span class="tt-label">Last collected</span><span class="tt-val">2 days ago</span></div>
+              <div class="tt-row"><span class="tt-label">SMS sent</span><span class="tt-val">Yes → Suresh</span></div>
+            </div>
+          </div>
+
+          <div class="bin-card status-near">
+            <div class="bin-id">C02</div>
+            <div class="bin-loc">Bus Stop Area</div>
+            <div class="bin-readings">
+              <span class="bin-reading">75%</span>
+              <span class="bin-reading">11 kg</span>
+            </div>
+            <span class="bin-status-badge">Near Full</span>
+            <div class="bin-tooltip">
+              <div class="tt-row"><span class="tt-label">Sensor time</span><span class="tt-val">11:42 AM</span></div>
+              <div class="tt-row"><span class="tt-label">Last collected</span><span class="tt-val">Today 07:00</span></div>
+              <div class="tt-row"><span class="tt-label">Plan collection</span><span class="tt-val">Within 2h</span></div>
+            </div>
+          </div>
+
+          <div class="bin-card status-compress">
+            <div class="bin-id">D01</div>
+            <div class="bin-loc">Library Corridor</div>
+            <div class="bin-readings">
+              <span class="bin-reading">58%</span>
+              <span class="bin-reading">4 kg</span>
+            </div>
+            <span class="bin-status-badge">Compress</span>
+            <div class="bin-tooltip">
+              <div class="tt-row"><span class="tt-label">Density</span><span class="tt-val">Low — compressible</span></div>
+              <div class="tt-row"><span class="tt-label">Sensor time</span><span class="tt-val">11:42 AM</span></div>
+              <div class="tt-row"><span class="tt-label">Last compressed</span><span class="tt-val">Yesterday</span></div>
+            </div>
+          </div>
+
+          <div class="bin-card status-compress">
+            <div class="bin-id">D02</div>
+            <div class="bin-loc">Corridor B</div>
+            <div class="bin-readings">
+              <span class="bin-reading">52%</span>
+              <span class="bin-reading">3 kg</span>
+            </div>
+            <span class="bin-status-badge">Compress</span>
+            <div class="bin-tooltip">
+              <div class="tt-row"><span class="tt-label">Density</span><span class="tt-val">Low — compressible</span></div>
+              <div class="tt-row"><span class="tt-label">Sensor time</span><span class="tt-val">11:42 AM</span></div>
+              <div class="tt-row"><span class="tt-label">Last compressed</span><span class="tt-val">2 days ago</span></div>
+            </div>
+          </div>
+
+          <div class="bin-card status-compress">
+            <div class="bin-id">E04</div>
+            <div class="bin-loc">Staff Room</div>
+            <div class="bin-readings">
+              <span class="bin-reading">44%</span>
+              <span class="bin-reading">3 kg</span>
+            </div>
+            <span class="bin-status-badge">Compress</span>
+            <div class="bin-tooltip">
+              <div class="tt-row"><span class="tt-label">Density</span><span class="tt-val">Low — compressible</span></div>
+              <div class="tt-row"><span class="tt-label">Sensor time</span><span class="tt-val">11:42 AM</span></div>
+              <div class="tt-row"><span class="tt-label">Last compressed</span><span class="tt-val">3 days ago</span></div>
+            </div>
+          </div>
+
+          <div class="bin-card status-normal">
+            <div class="bin-id">F05</div>
+            <div class="bin-loc">Main Entrance</div>
+            <div class="bin-readings">
+              <span class="bin-reading">28%</span>
+              <span class="bin-reading">2 kg</span>
+            </div>
+            <span class="bin-status-badge">Normal</span>
+            <div class="bin-tooltip">
+              <div class="tt-row"><span class="tt-label">Sensor time</span><span class="tt-val">11:42 AM</span></div>
+              <div class="tt-row"><span class="tt-label">Est. fill time</span><span class="tt-val">~18 hours</span></div>
+              <div class="tt-row"><span class="tt-label">Last collected</span><span class="tt-val">Today 07:00</span></div>
+            </div>
+          </div>
+
+          <div class="bin-card status-normal">
+            <div class="bin-id">G06</div>
+            <div class="bin-loc">Open Area</div>
+            <div class="bin-readings">
+              <span class="bin-reading">18%</span>
+              <span class="bin-reading">1 kg</span>
+            </div>
+            <span class="bin-status-badge">Normal</span>
+            <div class="bin-tooltip">
+              <div class="tt-row"><span class="tt-label">Sensor time</span><span class="tt-val">11:42 AM</span></div>
+              <div class="tt-row"><span class="tt-label">Est. fill time</span><span class="tt-val">~30 hours</span></div>
+              <div class="tt-row"><span class="tt-label">Last collected</span><span class="tt-val">Today 07:00</span></div>
+            </div>
+          </div>
+
+        </div><!-- /bin-grid -->
+      </div><!-- /bin-grid-card -->
+
+      <!-- Classification Logic Panel -->
+      <div class="card logic-panel">
+        <div class="section-title">Classification Logic</div>
+
+        <div class="logic-tier tier-collect">
+          <div class="tier-name">🔴 Collect Now</div>
+          <div class="tier-rule">Fill ≥ 85%  AND  Weight ≥ 75%</div>
+          <div class="tier-action">→ Auto-SMS to assigned collector</div>
+        </div>
+
+        <div class="logic-tier tier-near">
+          <div class="tier-name">🟠 Near Full</div>
+          <div class="tier-rule">Fill 70–84%  OR  Weight ≥ 50%</div>
+          <div class="tier-action">→ Alert — plan collection soon</div>
+        </div>
+
+        <div class="logic-tier tier-compress">
+          <div class="tier-name">🟡 Compress</div>
+          <div class="tier-rule">Fill 40–69%  AND  Weight &lt; 40%</div>
+          <div class="tier-action">→ SMS: compress request sent</div>
+        </div>
+
+        <div class="logic-tier tier-normal">
+          <div class="tier-name">🟢 Normal</div>
+          <div class="tier-rule">Fill &lt; 40%  AND  Weight &lt; 40%</div>
+          <div class="tier-action">→ No action — monitoring</div>
+        </div>
+      </div>
+
+    </div><!-- /dash-bottom -->
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 2 — ACTION CENTRE
+  ══════════════════════════════════════════ -->
+  <section id="screen-action" class="screen">
+
+    <div class="action-grid">
+
+      <!-- ── COLLECT NOW column ─────────────────── -->
+      <div class="action-col col-collect">
+        <div class="action-col-header">
+          🔴 Collect Now
+          <span style="margin-left:auto;background:rgba(0,0,0,0.2);border-radius:10px;padding:2px 9px;font-size:11px;">2 bins</span>
+        </div>
+        <div class="action-col-body">
+
+          <!-- Task A01 -->
+          <div class="task-card" id="task-a01">
+            <div class="task-bin">Bin A01</div>
+            <div class="task-loc">📍 Cafeteria Entrance</div>
+            <div class="task-readings">
+              <span class="task-reading">Fill: 94%</span>
+              <span class="task-reading">Wt: 18 kg</span>
+            </div>
+            <div class="task-status-row">
+              <span class="status-chip chip-sent" id="a01-sms-chip">✓ SMS → Nimal</span>
+              <span class="status-chip chip-pending" id="a01-status-chip">⏳ Awaiting</span>
+            </div>
+            <div class="task-actions">
+              <button class="btn btn-call" onclick="callCollector('Nimal')">📞 Call Nimal</button>
+              <button class="btn btn-reassign" onclick="reassign('A01')">🔁 Reassign</button>
+            </div>
+          </div>
+
+          <!-- Task B03 -->
+          <div class="task-card" id="task-b03">
+            <div class="task-bin">Bin B03</div>
+            <div class="task-loc">📍 Lecture Hall B</div>
+            <div class="task-readings">
+              <span class="task-reading">Fill: 88%</span>
+              <span class="task-reading">Wt: 15 kg</span>
+            </div>
+            <div class="task-status-row">
+              <span class="status-chip chip-sent" id="b03-sms-chip">✓ SMS → Suresh</span>
+              <span class="status-chip chip-confirmed" id="b03-status-chip">✓ Collected 11:58 AM</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── COMPRESS column ───────────────────── -->
+      <div class="action-col col-compress">
+        <div class="action-col-header">
+          🟡 Compress
+          <span style="margin-left:auto;background:rgba(0,0,0,0.2);border-radius:10px;padding:2px 9px;font-size:11px;">3 bins</span>
+        </div>
+        <div class="action-col-body">
+
+          <!-- Task D01 — already confirmed -->
+          <div class="task-card" id="task-d01">
+            <div class="task-bin">Bin D01</div>
+            <div class="task-loc">📍 Library Corridor</div>
+            <div class="task-readings">
+              <span class="task-reading">Fill: 58%</span>
+              <span class="task-reading">Wt: 4 kg</span>
+              <span class="density-tag">Low Density</span>
+            </div>
+            <div style="font-size:11px;color:var(--text-3);font-family:var(--mono);margin-bottom:6px;font-style:italic;">"Compress Bin D01 – Library Corridor"</div>
+            <div class="task-status-row">
+              <span class="status-chip chip-confirmed">✓ Compressed 11:55 AM</span>
+            </div>
+          </div>
+
+          <!-- Task D02 — awaiting -->
+          <div class="task-card" id="task-d02">
+            <div class="task-bin">Bin D02</div>
+            <div class="task-loc">📍 Corridor B</div>
+            <div class="task-readings">
+              <span class="task-reading">Fill: 52%</span>
+              <span class="task-reading">Wt: 3 kg</span>
+              <span class="density-tag">Low Density</span>
+            </div>
+            <div style="font-size:11px;color:var(--text-3);font-family:var(--mono);margin-bottom:6px;font-style:italic;">"Compress Bin D02 – Corridor B"</div>
+            <div class="task-status-row">
+              <span class="status-chip chip-sent" id="d02-sms-chip">✓ SMS → Ajith</span>
+              <span class="status-chip chip-pending" id="d02-status-chip">⏳ Awaiting</span>
+            </div>
+            <div id="d02-actions" class="task-actions">
+              <button class="btn btn-confirm" id="d02-confirm-btn" onclick="simulateConfirm('d02','Ajith')">Simulate: Collector Reply ✓</button>
+            </div>
+          </div>
+
+          <!-- Task E04 — not yet sent -->
+          <div class="task-card" id="task-e04">
+            <div class="task-bin">Bin E04</div>
+            <div class="task-loc">📍 Staff Room</div>
+            <div class="task-readings">
+              <span class="task-reading">Fill: 44%</span>
+              <span class="task-reading">Wt: 3 kg</span>
+              <span class="density-tag">Low Density</span>
+            </div>
+            <div style="font-size:11px;color:var(--text-3);font-family:var(--mono);margin-bottom:6px;font-style:italic;">"Compress Bin E04 – Staff Room"</div>
+            <div class="task-status-row" id="e04-status-row">
+              <span class="status-chip chip-waiting" id="e04-status-chip">SMS not sent</span>
+            </div>
+            <div class="task-actions">
+              <button class="btn btn-sms" id="e04-sms-btn" onclick="sendSMS('e04','Nimal')">📱 Send Compress SMS</button>
+            </div>
+            <div class="sms-sent-note" id="e04-sent-note">✓ SMS sent to Nimal at <span id="e04-sent-time"></span></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── COLLECTOR STATUS column ────────────── -->
+      <div class="action-col col-status">
+        <div class="action-col-header">📋 Collector Status</div>
+        <div class="action-col-body">
+
+          <div class="collector-item">
+            <div class="collector-name">
+              <div class="coll-badge busy"></div>
+              Nimal Perera
+            </div>
+            <div class="collector-zone">Zone A &nbsp;·&nbsp; On shift</div>
+            <div class="collector-tasks">
+              <div class="collector-task-row">
+                <span>Collect A01</span>
+                <span class="text-amber font-mono" style="font-size:11px;">⏳ Pending</span>
+              </div>
+            </div>
+            <div class="collector-last">Last ping: 11:40 AM</div>
+          </div>
+
+          <div class="collector-item">
+            <div class="collector-name">
+              <div class="coll-badge ok"></div>
+              Suresh Kumar
+            </div>
+            <div class="collector-zone">Zone B &nbsp;·&nbsp; On shift</div>
+            <div class="collector-tasks">
+              <div class="collector-task-row">
+                <span>Collect B03</span>
+                <span class="text-green font-mono" style="font-size:11px;">✓ Done</span>
+              </div>
+              <div class="collector-task-row">
+                <span>Compress D01</span>
+                <span class="text-green font-mono" style="font-size:11px;">✓ Done</span>
+              </div>
+            </div>
+            <div class="collector-last">Last ping: 11:58 AM</div>
+          </div>
+
+          <div class="collector-item" id="ajith-card">
+            <div class="collector-name">
+              <div class="coll-badge alert" id="ajith-badge"></div>
+              Ajith Silva
+            </div>
+            <div class="collector-zone">Zone C &nbsp;·&nbsp; On shift</div>
+            <div class="collector-tasks">
+              <div class="collector-task-row">
+                <span>Compress D02</span>
+                <span class="text-amber font-mono" style="font-size:11px;" id="ajith-d02-status">⏳ Pending</span>
+              </div>
+            </div>
+            <div class="collector-last" id="ajith-last">Last ping: 11:30 AM</div>
+            <div class="task-actions" style="margin-top:8px;">
+              <button class="btn btn-call" onclick="callCollector('Ajith')">📞 Call Ajith</button>
+            </div>
+          </div>
+
+          <!-- Near Full Monitor note -->
+          <div style="border-radius:8px;border:1px solid var(--orange-border);background:var(--orange-bg);padding:13px 14px;">
+            <div style="font-size:12px;font-weight:700;color:var(--orange);margin-bottom:6px;">🟠 Monitor — Near Full</div>
+            <div style="font-size:12px;color:var(--text-2);">Bin C02 – Bus Stop Area</div>
+            <div style="font-size:11px;color:var(--text-3);font-family:var(--mono);">75% · 11 kg · Plan collection</div>
+          </div>
+
+        </div>
+      </div>
+
+    </div><!-- /action-grid -->
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 3 — INSIGHTS
+  ══════════════════════════════════════════ -->
+  <section id="screen-insights" class="screen">
+
+    <div class="insights-header">
+      <div class="insights-title">System Insights</div>
+      <div class="filter-group">
+        <button class="filter-btn active" onclick="setRange(this,7)">7 Days</button>
+        <button class="filter-btn" onclick="setRange(this,30)">30 Days</button>
+        <button class="filter-btn" onclick="setRange(this,90)">90 Days</button>
+      </div>
+    </div>
+
+    <!-- Hero Metrics -->
+    <div class="hero-metrics">
+      <div class="hero-card h-prevent">
+        <div class="hero-icon">🛡️</div>
+        <div class="hero-num" id="h-prevent">14</div>
+        <div class="hero-label">Overflows Prevented</div>
+        <div class="hero-sub">via successful compressions</div>
+      </div>
+      <div class="hero-card h-compress">
+        <div class="hero-icon">🗜️</div>
+        <div class="hero-num" id="h-compress">21</div>
+        <div class="hero-label">Compressions Done</div>
+        <div class="hero-sub">this period</div>
+      </div>
+      <div class="hero-card h-response">
+        <div class="hero-icon">⏱️</div>
+        <div class="hero-num" id="h-response">24<span style="font-size:18px;font-weight:400;"> min</span></div>
+        <div class="hero-label">Avg Response Time</div>
+        <div class="hero-sub">SMS sent → task confirmed</div>
+      </div>
+      <div class="hero-card h-overflow">
+        <div class="hero-icon">⚠️</div>
+        <div class="hero-num" id="h-overflow">3</div>
+        <div class="hero-label">Actual Overflows</div>
+        <div class="hero-sub">collector did not respond</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+
+      <div class="card chart-card">
+        <div class="chart-title">Daily Compressions vs Overflows Prevented</div>
+        <div class="chart-sub">Bars = compressions performed &nbsp;|&nbsp; Line = overflows prevented</div>
+        <div class="chart-wrap">
+          <canvas id="compressionChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-title">Collector Response Time</div>
+        <div class="chart-sub">Average minutes: SMS sent → task confirmed &nbsp;|&nbsp; Target: 30 min</div>
+        <div class="chart-wrap">
+          <canvas id="responseChart"></canvas>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<!-- ══ SCRIPTS ════════════════════════════════════════════════ -->
+<script>
+// ── Clock ──────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const h = now.getHours(), m = now.getMinutes();
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const hh = ((h % 12) || 12).toString().padStart(2,'0');
+  const mm = m.toString().padStart(2,'0');
+  document.getElementById('clock').textContent = `${hh}:${mm} ${ampm}`;
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ── Navigation ─────────────────────────────────────────────────
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  const tabs = {'dashboard':0,'action':1,'insights':2};
+  document.querySelectorAll('.nav-tab')[tabs[name]].classList.add('active');
+  if (name === 'insights') initCharts();
+}
+
+// ── Refresh tag ────────────────────────────────────────────────
+let refreshSeconds = 0;
+setInterval(() => {
+  refreshSeconds++;
+  const tag = document.getElementById('refresh-tag');
+  if (!tag) return;
+  if (refreshSeconds < 60) tag.textContent = `Updated ${refreshSeconds}s ago`;
+  else { tag.textContent = 'Updated just now'; refreshSeconds = 0; }
+}, 1000);
+
+// ── SMS Send simulation ────────────────────────────────────────
+function sendSMS(binId, collector) {
+  const btn = document.getElementById(binId + '-sms-btn');
+  const chip = document.getElementById(binId + '-status-chip');
+  const note = document.getElementById(binId + '-sent-note');
+  const timeEl = document.getElementById(binId + '-sent-time');
+
+  btn.disabled = true;
+  btn.textContent = '✓ SMS Sent';
+
+  const now = new Date();
+  const t = now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  if (timeEl) timeEl.textContent = t;
+  if (note) { note.style.display = 'block'; }
+  if (chip) { chip.className = 'status-chip chip-sent'; chip.textContent = '✓ SMS → ' + collector; }
+
+  // Show a "simulate reply" button after sending
+  setTimeout(() => {
+    const confirmBtn = document.createElement('button');
+    confirmBtn.className = 'btn btn-confirm';
+    confirmBtn.style.marginTop = '6px';
+    confirmBtn.innerHTML = 'Simulate: Collector Reply ✓';
+    confirmBtn.onclick = () => simulateConfirm(binId, collector);
+    const actionsDiv = btn.parentElement;
+    btn.remove();
+    actionsDiv.appendChild(confirmBtn);
+  }, 800);
+}
+
+// ── Confirm simulation ─────────────────────────────────────────
+function simulateConfirm(binId, collector) {
+  const statusChip = document.getElementById(binId + '-status-chip');
+  const actionsDiv = document.getElementById(binId + '-actions') ||
+                     document.querySelector(`#task-${binId} .task-actions`);
+
+  const now = new Date();
+  const t = now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+
+  if (statusChip) {
+    statusChip.className = 'status-chip chip-confirmed';
+    statusChip.textContent = '✓ Compressed ' + t;
+  }
+
+  // Clear action buttons
+  if (actionsDiv) actionsDiv.innerHTML = '';
+
+  // Update Ajith's status if it's D02
+  if (binId === 'd02') {
+    const ajithStatus = document.getElementById('ajith-d02-status');
+    const ajithBadge = document.getElementById('ajith-badge');
+    const ajithLast = document.getElementById('ajith-last');
+    if (ajithStatus) { ajithStatus.textContent = '✓ Done'; ajithStatus.className = 'text-green font-mono'; ajithStatus.style.fontSize = '11px'; }
+    if (ajithBadge)  { ajithBadge.className = 'coll-badge ok'; }
+    if (ajithLast)   { ajithLast.textContent = 'Last ping: ' + t; }
+    const callBtn = document.querySelector('#ajith-card .btn-call');
+    if (callBtn) callBtn.remove();
+  }
+}
+
+// ── Call / Reassign (demo feedback) ───────────────────────────
+function callCollector(name) {
+  alert(`📞 Calling ${name}...\n\n(In the live system this would open a SIP call or dial the registered phone number)`);
+}
+function reassign(binId) {
+  alert(`🔁 Reassign Bin ${binId}\n\n(In the live system this would open a collector selection modal)`);
+}
+
+// ── CHART DATA SETS ────────────────────────────────────────────
+const DATA = {
+  7: {
+    labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+    compressions: [3,3,4,2,5,2,2],
+    prevented:    [2,2,3,1,3,2,1],
+    prevent_total: 14, compress_total: 21, overflows: 3, avg_response: 24
+  },
+  30: {
+    labels: ['W1','W2','W3','W4'],
+    compressions: [18,21,15,23],
+    prevented:    [12,14,10,17],
+    prevent_total: 53, compress_total: 77, overflows: 11, avg_response: 26
+  },
+  90: {
+    labels: ['Jan','Feb','Mar'],
+    compressions: [72,65,80],
+    prevented:    [48,44,56],
+    prevent_total: 148, compress_total: 217, overflows: 31, avg_response: 28
+  }
+};
+
+let compChart = null, respChart = null, chartsReady = false;
+
+function initCharts() {
+  if (chartsReady) return;
+  chartsReady = true;
+  buildCompressionChart(DATA[7]);
+  buildResponseChart();
+}
+
+function buildCompressionChart(d) {
+  const ctx = document.getElementById('compressionChart').getContext('2d');
+  if (compChart) compChart.destroy();
+  compChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: d.labels,
+      datasets: [
+        {
+          label: 'Compressions',
+          data: d.compressions,
+          backgroundColor: 'rgba(0,180,216,0.75)',
+          borderColor: '#00B4D8',
+          borderWidth: 1.5,
+          borderRadius: 5,
+          order: 2
+        },
+        {
+          label: 'Overflows Prevented',
+          data: d.prevented,
+          type: 'line',
+          borderColor: '#38A169',
+          backgroundColor: 'rgba(56,161,105,0.1)',
+          borderWidth: 2.5,
+          pointBackgroundColor: '#38A169',
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          tension: 0.3,
+          fill: true,
+          order: 1
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: { font: { family: "'Outfit',sans-serif", size: 12 }, usePointStyle: true, padding: 16 }
+        },
+        tooltip: {
+          backgroundColor: '#0D1B2A',
+          titleFont: { family: "'Outfit',sans-serif" },
+          bodyFont: { family: "'JetBrains Mono',monospace", size: 12 },
+          padding: 10, cornerRadius: 8
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          grid: { color: 'rgba(0,0,0,0.06)' },
+          ticks: { font: { family: "'JetBrains Mono',monospace", size: 11 }, stepSize: 1 }
+        },
+        x: {
+          grid: { display: false },
+          ticks: { font: { family: "'Outfit',sans-serif", size: 12 } }
+        }
+      }
+    }
+  });
+}
+
+function buildResponseChart() {
+  const ctx = document.getElementById('responseChart').getContext('2d');
+  if (respChart) respChart.destroy();
+
+  const names  = ['Nimal P.','Suresh K.','Ajith S.'];
+  const times  = [24, 18, 38];
+  const colors = times.map(t => t > 30 ? 'rgba(229,62,62,0.75)' : 'rgba(56,161,105,0.75)');
+  const borders= times.map(t => t > 30 ? '#E53E3E' : '#38A169');
+
+  respChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: names,
+      datasets: [{
+        label: 'Avg Response (min)',
+        data: times,
+        backgroundColor: colors,
+        borderColor: borders,
+        borderWidth: 1.5,
+        borderRadius: 5
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#0D1B2A',
+          titleFont: { family: "'Outfit',sans-serif" },
+          bodyFont: { family: "'JetBrains Mono',monospace", size: 12 },
+          padding: 10, cornerRadius: 8,
+          callbacks: {
+            label: ctx => ` ${ctx.raw} min ${ctx.raw > 30 ? '⚠ over target' : '✓ within target'}`
+          }
+        },
+        annotation: {}
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          max: 50,
+          grid: { color: 'rgba(0,0,0,0.06)' },
+          ticks: { font: { family: "'JetBrains Mono',monospace", size: 11 },
+            callback: v => v + ' min' }
+        },
+        y: {
+          grid: { display: false },
+          ticks: { font: { family: "'Outfit',sans-serif", size: 13 } }
+        }
+      }
+    }
+  });
+
+  // Draw target line manually after chart renders
+  const orig = respChart.draw.bind(respChart);
+  respChart.draw = function() {
+    orig();
+    const meta = respChart.scales.x;
+    const yScale = respChart.scales.y;
+    const xPos = meta.getPixelForValue(30);
+    const chartArea = respChart.chartArea;
+    const c = respChart.ctx;
+    c.save();
+    c.beginPath();
+    c.strokeStyle = 'rgba(214,158,46,0.9)';
+    c.lineWidth = 2;
+    c.setLineDash([6, 4]);
+    c.moveTo(xPos, chartArea.top);
+    c.lineTo(xPos, chartArea.bottom);
+    c.stroke();
+    c.font = "11px 'Outfit', sans-serif";
+    c.fillStyle = 'rgba(214,158,46,0.9)';
+    c.fillText('30 min target', xPos + 4, chartArea.top + 14);
+    c.restore();
+  };
+  respChart.update();
+}
+
+// ── Date range filter ──────────────────────────────────────────
+function setRange(btn, days) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const d = DATA[days];
+  // Update hero metrics
+  document.getElementById('h-prevent').textContent  = d.prevent_total;
+  document.getElementById('h-compress').textContent = d.compress_total;
+  document.getElementById('h-overflow').textContent  = d.overflows;
+  document.getElementById('h-response').innerHTML =
+    d.avg_response + '<span style="font-size:18px;font-weight:400;"> min</span>';
+  // Rebuild compression chart
+  buildCompressionChart(d);
+}
+</script>
+</body>
+</html>
